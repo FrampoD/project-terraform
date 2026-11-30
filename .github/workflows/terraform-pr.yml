@@ -1,0 +1,76 @@
+name: Terraform PR
+
+# Sur chaque pull request : fmt -check, validate, plan de dev et de prod poste en commentaire.
+# Jamais de pull_request_target : un workflow lance depuis un fork ne doit pas recevoir les secrets.
+on:
+  pull_request:
+    paths: ["envs/**", "modules/**", ".github/workflows/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prod]
+    # Un seul run a la fois par state (le verrou S3 protege aussi, mais on evite l'echec).
+    concurrency:
+      group: tfstate-${{ matrix.env }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: envs/${{ matrix.env }}
+    env:
+      # Learner Lab : identifiants de session du referent AWS (OIDC impossible, voir SECURITE.md).
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      AWS_REGION: us-east-1
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_owner: ${{ vars.OWNER }}
+      TF_VAR_environment: ${{ matrix.env }}
+      TF_VAR_db_password: ${{ matrix.env == 'prod' && secrets.DB_PASSWORD_PROD || secrets.DB_PASSWORD_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive
+        working-directory: .
+
+      - run: terraform init -input=false
+
+      - run: terraform validate -no-color
+
+      - name: terraform plan
+        id: plan
+        run: terraform plan -no-color -input=false -out=tfplan 2>&1 | tee plan.txt
+        continue-on-error: true
+
+      - name: Commenter la PR avec le plan
+        uses: actions/github-script@v7
+        env:
+          PLAN_ENV: ${{ matrix.env }}
+        with:
+          script: |
+            const fs = require('fs');
+            const env = process.env.PLAN_ENV;
+            const plan = fs.readFileSync(`envs/${env}/plan.txt`, 'utf8').slice(-60000);
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `### Terraform plan (${env})\n\`\`\`\n${plan}\n\`\`\``
+            });
+
+      - name: Statut du plan
+        if: steps.plan.outcome == 'failure'
+        run: exit 1
