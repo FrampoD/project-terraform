@@ -29,3 +29,9 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro"
 }
+
+variable "instance_profile_name" {
+  description = "Profil IAM des instances (LabInstanceProfile dans le Learner Lab, creation de role interdite)"
+  type        = string
+  default     = "LabInstanceProfile"
+}
