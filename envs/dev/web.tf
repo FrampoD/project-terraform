@@ -72,7 +72,13 @@ resource "aws_launch_template" "web" {
 
   vpc_security_group_ids = [aws_security_group.web.id]
 
-  user_data = base64encode(file("${path.module}/bootstrap.sh"))
+  # Le script ne recoit que des noms (projet, environnement, region), jamais de secret.
+  user_data = base64encode(templatefile("${path.module}/bootstrap.sh", {
+    project     = "novasphere"
+    environment = var.environment
+    region      = var.aws_region
+    secret_path = aws_ssm_parameter.db_password.name
+  }))
 
   iam_instance_profile {
     name = var.instance_profile_name

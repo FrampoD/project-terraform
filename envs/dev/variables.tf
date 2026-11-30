@@ -35,6 +35,7 @@ variable "instance_profile_name" {
   type        = string
   default     = "LabInstanceProfile"
 }
+
 variable "db_password" {
   description = "Secret applicatif, fourni uniquement par TF_VAR_db_password ; jamais ecrit dans le state ni le plan"
   type        = string
