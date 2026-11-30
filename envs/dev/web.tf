@@ -143,6 +143,9 @@ resource "aws_autoscaling_group" "web" {
   health_check_type         = "ELB"
   health_check_grace_period = 300
 
+  # Le secret doit exister avant que les instances demarrent et le lisent.
+  depends_on = [aws_ssm_parameter.db_password]
+
   launch_template {
     id      = aws_launch_template.web.id
     version = aws_launch_template.web.latest_version

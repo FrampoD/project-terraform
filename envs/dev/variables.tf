@@ -35,3 +35,16 @@ variable "instance_profile_name" {
   type        = string
   default     = "LabInstanceProfile"
 }
+variable "db_password" {
+  description = "Secret applicatif, fourni uniquement par TF_VAR_db_password ; jamais ecrit dans le state ni le plan"
+  type        = string
+  ephemeral   = true
+  sensitive   = true
+  # Pas de valeur par defaut : un defaut serait un secret dans le code.
+}
+
+variable "db_password_version" {
+  description = "A incrementer pour pousser une nouvelle valeur du secret (value_wo n'est pas compare)"
+  type        = number
+  default     = 1
+}
