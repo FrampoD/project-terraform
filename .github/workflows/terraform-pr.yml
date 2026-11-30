@@ -74,3 +74,18 @@ jobs:
       - name: Statut du plan
         if: steps.plan.outcome == 'failure'
         run: exit 1
+
+  # Scan de securite statique du code Terraform (envs et module).
+  # soft_fail : le resultat est affiche dans le run et traite dans SECURITE.md,
+  # sans bloquer la PR ; les exceptions assumees sont marquees #checkov:skip.
+  checkov:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          soft_fail: true
+          output_format: cli

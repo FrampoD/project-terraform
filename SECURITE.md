@@ -68,7 +68,7 @@ Mesures complémentaires : `permissions:` minimales dans les workflows, jamais d
 
 ## 5. Résultats du scan
 
-Commande : `checkov -d .`
+Commande : `checkov -d .` en local, ou le job `checkov` du workflow `terraform-pr.yml` (lancé à chaque pull request).
 
 | Règle | Ressource | Traitement |
 |---|---|---|
