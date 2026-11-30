@@ -1,5 +1,6 @@
 locals {
-  name = "novasphere-${var.environment}"
+  name        = "${var.project}-${var.environment}"
+  secret_path = "/${var.project}/${var.environment}/db_password"
 }
 
 # --- Security Groups ---------------------------------------------------------
@@ -8,7 +9,7 @@ locals {
 resource "aws_security_group" "alb" {
   name        = "${local.name}-alb"
   description = "ALB ${local.name} : HTTP public"
-  vpc_id      = module.vpc.vpc_id
+  vpc_id      = var.vpc_id
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
@@ -33,7 +34,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_web" {
 resource "aws_security_group" "web" {
   name        = "${local.name}-web"
   description = "Instances web ${local.name} : trafic depuis l'ALB seulement"
-  vpc_id      = module.vpc.vpc_id
+  vpc_id      = var.vpc_id
 }
 
 resource "aws_vpc_security_group_ingress_rule" "web_from_alb" {
@@ -67,17 +68,17 @@ resource "aws_vpc_security_group_egress_rule" "web_http" {
 
 resource "aws_launch_template" "web" {
   name_prefix   = "${local.name}-"
-  image_id      = data.aws_ami.debian.id
+  image_id      = var.ami_id
   instance_type = var.instance_type
 
   vpc_security_group_ids = [aws_security_group.web.id]
 
   # Le script ne recoit que des noms (projet, environnement, region), jamais de secret.
   user_data = base64encode(templatefile("${path.module}/bootstrap.sh", {
-    project     = "novasphere"
+    project     = var.project
     environment = var.environment
     region      = var.aws_region
-    secret_path = aws_ssm_parameter.db_password.name
+    secret_path = local.secret_path
   }))
 
   iam_instance_profile {
@@ -104,7 +105,7 @@ resource "aws_lb" "web" {
   #checkov:skip=CKV2_AWS_28:Pas de WAF dans le perimetre du projet
   name                       = local.name
   load_balancer_type         = "application"
-  subnets                    = module.vpc.public_subnets
+  subnets                    = var.subnet_ids
   security_groups            = [aws_security_group.alb.id]
   drop_invalid_header_fields = true
 }
@@ -113,7 +114,7 @@ resource "aws_lb_target_group" "web" {
   name     = "${local.name}-web"
   port     = 80
   protocol = "HTTP"
-  vpc_id   = module.vpc.vpc_id
+  vpc_id   = var.vpc_id
 
   health_check {
     path    = "/"
@@ -139,18 +140,15 @@ resource "aws_lb_listener" "http" {
 
 resource "aws_autoscaling_group" "web" {
   name                = "${local.name}-web"
-  min_size            = 2
-  max_size            = 4
-  desired_capacity    = 2
-  vpc_zone_identifier = module.vpc.public_subnets
+  min_size            = var.min_size
+  max_size            = var.max_size
+  desired_capacity    = var.desired_capacity
+  vpc_zone_identifier = var.subnet_ids
   target_group_arns   = [aws_lb_target_group.web.arn]
 
   # Remplace une instance que l'ALB juge en mauvaise sante, pas seulement une instance arretee.
   health_check_type         = "ELB"
   health_check_grace_period = 300
-
-  # Le secret doit exister avant que les instances demarrent et le lisent.
-  depends_on = [aws_ssm_parameter.db_password]
 
   launch_template {
     id      = aws_launch_template.web.id
