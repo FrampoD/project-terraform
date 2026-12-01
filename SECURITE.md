@@ -89,7 +89,7 @@ Avec `download_external_modules`, checkov analyse aussi le module de l'équipe (
 
 | Règle | Ressource | Traitement |
 |---|---|---|
-| SG par défaut du VPC fermé (CKV2_AWS_12) | `module.vpc` | Corrigé dans le code : `manage_default_security_group = true` avec des listes de règles vides rendues explicites dans `network.tf` (le SG par défaut ne laisse passer aucun trafic). À confirmer au scan suivant : si l'alerte persiste, c'est que checkov ne résout pas ces valeurs à travers le module (faux positif). |
+| SG par défaut du VPC fermé (CKV2_AWS_12) | `module.vpc` | Faux positif confirmé : `manage_default_security_group = true` avec des listes de règles vides, rendues explicites dans `network.tf` (le SG par défaut ne laisse passer aucun trafic). L'alerte persiste au troisième scan, après ce changement : checkov ne résout pas ces valeurs à travers le module. Vérifiable après déploiement : `aws ec2 describe-security-groups --filters Name=vpc-id,Values=<vpc_id> Name=group-name,Values=default` doit renvoyer des listes `IpPermissions` et `IpPermissionsEgress` vides. |
 | Pas d'IP publique par défaut sur les subnets (CKV_AWS_130) | `module.vpc` | Documenté, choix de conception : sans NAT Gateway (facturée à l'heure dans le lab), les instances ont besoin d'une IP publique pour joindre apt et l'API SSM. Compensation : le SG web n'accepte que le trafic venant du SG de l'ALB, aucun port SSH. |
 | Redirection HTTP vers HTTPS (CKV2_AWS_20) | ALB (module) | Documenté : ni domaine ni certificat dans le lab ; correspond à l'extension HTTPS. Le `#checkov:skip` du module est posé sur le listener alors que cette règle porte sur l'ALB : à déplacer dans une prochaine version du module (`v2.0.1`). |
 | Load balancer en HTTP (CKV_AWS_378) | Target group / listener (module) | Documenté : même cause, HTTP seulement faute de certificat. |
@@ -108,3 +108,7 @@ Règles traitées dans le code du module et **non signalées en échec** au deux
 | Clé KMS client (CKV_AWS_337) | Paramètre SSM | `#checkov:skip` : clé gérée AWS ; clé client non prévue dans le lab |
 
 Avertissements GitHub du même run : `actions/github-script@v7` (passé en `v8`) et `hashicorp/setup-terraform@v3` s'exécutent sur Node.js 20, déprécié. `setup-terraform` est conservé en `v3` : simple avertissement, sans effet sur le résultat.
+
+### Troisième scan (PR #1, 1er décembre 2026)
+
+Mêmes cinq règles en échec, traitées ci-dessus : `CKV2_AWS_12` (faux positif confirmé), `CKV_AWS_130`, `CKV2_AWS_20`, `CKV_AWS_378` et `CKV_AWS_260` (choix de conception documentés). Seul l'avertissement Node.js 20 de `setup-terraform@v3` subsiste.
