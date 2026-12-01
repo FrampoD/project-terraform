@@ -1,0 +1,110 @@
+name: Terraform Apply
+
+# Au merge sur main : apply de dev a partir du fichier de plan, puis apply de prod
+# derriere l'environnement GitHub "prod" (approbation d'un autre membre requise).
+# Le job drift se declenche a la main (Actions > Terraform Apply > Run workflow).
+on:
+  push:
+    branches: [main]
+    paths: ["envs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_owner: ${{ vars.OWNER }}
+
+jobs:
+  apply-dev:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency:
+      group: tfstate-dev
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: envs/dev
+    env:
+      TF_VAR_environment: dev
+      TF_VAR_db_password: ${{ secrets.DB_PASSWORD_DEV }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+      - run: terraform init -input=false
+      - run: terraform plan -no-color -input=false -out=tfplan
+      # On applique exactement le plan calcule (et affiche) juste au-dessus.
+      - run: terraform apply -no-color -input=false tfplan
+      - name: URL de dev
+        run: echo "http://$(terraform output -raw alb_dns_name)/" >> "$GITHUB_STEP_SUMMARY"
+
+  apply-prod:
+    if: github.event_name == 'push'
+    needs: apply-dev
+    runs-on: ubuntu-latest
+    environment: prod # protege : relecteurs requis dans Settings > Environments
+    concurrency:
+      group: tfstate-prod
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: envs/prod
+    env:
+      TF_VAR_environment: prod
+      TF_VAR_db_password: ${{ secrets.DB_PASSWORD_PROD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+      - run: terraform init -input=false
+      - run: terraform plan -no-color -input=false -out=tfplan
+      - run: terraform apply -no-color -input=false tfplan
+      - name: URL de prod
+        run: echo "http://$(terraform output -raw alb_dns_name)/" >> "$GITHUB_STEP_SUMMARY"
+
+  drift:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prod]
+    concurrency:
+      group: tfstate-${{ matrix.env }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: envs/${{ matrix.env }}
+    env:
+      TF_VAR_environment: ${{ matrix.env }}
+      TF_VAR_db_password: ${{ matrix.env == 'prod' && secrets.DB_PASSWORD_PROD || secrets.DB_PASSWORD_DEV }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+      - run: terraform init -input=false
+      - name: Detecter la derive
+        # -detailed-exitcode : 0 = aucun ecart, 1 = erreur, 2 = le reel differe du code.
+        run: |
+          set +e
+          terraform plan -no-color -input=false -detailed-exitcode
+          code=$?
+          set -e
+          if [ "$code" -eq 2 ]; then
+            echo "::error::Derive detectee sur ${{ matrix.env }}"
+            exit 1
+          fi
+          exit $code

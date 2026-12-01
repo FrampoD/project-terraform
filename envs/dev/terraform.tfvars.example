@@ -1,0 +1,5 @@
+# Copier en terraform.tfvars (jamais commite). Le secret ne va PAS ici :
+#   export TF_VAR_db_password='...'   (ou secret GitHub DB_PASSWORD_DEV en CI)
+owner         = "dma"
+environment   = "dev"
+instance_type = "t3.micro"

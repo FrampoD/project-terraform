@@ -1,0 +1,42 @@
+# FICHIER DOCUMENTAIRE, NON APPLIQUE (extension .exemple : Terraform l'ignore).
+# Le Learner Lab refuse la creation d'un fournisseur OIDC et de roles IAM : la CI y utilise
+# les identifiants de session du referent (secrets du depot, valables 4 h).
+# Sur un compte AWS classique, on remplacerait ces cles par une federation OIDC :
+# GitHub emet un jeton signe pour chaque run, AWS l'echange contre des identifiants
+# temporaires du role ci-dessous. Aucun secret AWS n'est alors stocke dans GitHub.
+
+# Un seul fournisseur OIDC GitHub par compte AWS.
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+resource "aws_iam_role" "ci" {
+  name = "novasphere-ci-${var.environment}"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
+        # Seuls les runs de CE depot, sur l'environnement GitHub correspondant, peuvent assumer le role.
+        StringLike = { "token.actions.githubusercontent.com:sub" = "repo:FrampoD/project-terraform:environment:${var.environment}" }
+      }
+    }]
+  })
+}
+
+# En production, une politique restreinte aux services utilises (EC2, ELB, Auto Scaling,
+# SSM sur /novasphere/<env>/*, S3 sur le bucket de state) remplacerait AdministratorAccess.
+resource "aws_iam_role_policy_attachment" "ci_admin" {
+  role       = aws_iam_role.ci.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+output "ci_role_arn" {
+  description = "A placer dans la variable de depot AWS_ROLE_<ENV> ; le workflow utilise alors role-to-assume et permissions id-token: write"
+  value       = aws_iam_role.ci.arn
+}
