@@ -16,6 +16,7 @@ data "aws_ami" "debian" {
 # La pile web commune a dev et prod, epinglee sur un tag : les deux environnements
 # appellent exactement le meme code.
 module "web" {
+  #checkov:skip=CKV_TF_1:Le cahier des charges impose un appel par tag (ref=vX.Y.Z) ; tag jamais modifie apres publication (voir SECURITE.md)
   source = "git::https://github.com/FrampoD/terraform-aws-ec2-server.git?ref=v2.0.0"
 
   environment           = var.environment

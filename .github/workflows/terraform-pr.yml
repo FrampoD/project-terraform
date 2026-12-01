@@ -35,7 +35,7 @@ jobs:
       TF_VAR_environment: ${{ matrix.env }}
       TF_VAR_db_password: ${{ matrix.env == 'prod' && secrets.DB_PASSWORD_PROD || secrets.DB_PASSWORD_DEV }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -81,7 +81,7 @@ jobs:
   checkov:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: checkov
         uses: bridgecrewio/checkov-action@v12
         with:
@@ -89,3 +89,5 @@ jobs:
           framework: terraform
           soft_fail: true
           output_format: cli
+          # Telecharge et analyse aussi le module de l'equipe (appele par tag depuis GitHub).
+          download_external_modules: true

@@ -68,7 +68,20 @@ Mesures complémentaires : `permissions:` minimales dans les workflows, jamais d
 
 ## 5. Résultats du scan
 
-Commande : `checkov -d .` en local (et dans le dépôt du module), ou le job `checkov` du workflow `terraform-pr.yml` (lancé à chaque pull request).
+Commande : `checkov -d . --download-external-modules true` en local, ou le job `checkov` du workflow `terraform-pr.yml`, lancé à chaque pull request (`soft_fail` : les résultats sont lus dans le run, sans bloquer la PR).
+
+### Premier scan (PR #1, 1er décembre 2026)
+
+Résultat : une seule règle en échec, `CKV_TF_1` (« Ensure Terraform module sources use a commit hash »), sur 4 emplacements : `envs/dev/main.tf`, `envs/prod/main.tf` (module de l'équipe) et `envs/dev/network.tf`, `envs/prod/network.tf` (module VPC du registre).
+
+Constat associé : ce premier scan **n'analysait pas le code du module**. Depuis qu'il est appelé par tag depuis son dépôt, checkov ne le télécharge pas par défaut. Corrigé en activant `download_external_modules` dans le job.
+
+| Règle | Emplacement | Traitement |
+|---|---|---|
+| Source de module par hash de commit (CKV_TF_1) | Appel du module de l'équipe | Documenté (`#checkov:skip`) : le cahier des charges impose un appel par tag `ref=vX.Y.Z`. Risque : un tag Git peut être déplacé. Maîtrise : dépôt du module contrôlé par l'équipe, règle « un tag publié n'est jamais modifié » (CONTRIBUTING.md). |
+| Source de module par hash de commit (CKV_TF_1) | Module VPC du registre | Documenté (`#checkov:skip`) : un module du registre est référencé par version, pas par hash ; contrainte `~> 6.0`. |
+
+### Contrôles attendus sur le module (à confirmer par le scan avec `download_external_modules`)
 
 | Règle | Ressource | Traitement |
 |---|---|---|
@@ -82,4 +95,6 @@ Commande : `checkov -d .` en local (et dans le dépôt du module), ou le job `ch
 | Ingress 0.0.0.0/0 (CKV_AWS_260) | SG alb | Documenté : ALB public par conception, port 80 seulement |
 | Clé KMS client (CKV_AWS_337) | Paramètre SSM | Documenté : clé gérée AWS ; clé client non prévue dans le lab |
 
-_À mettre à jour avec la sortie réelle du scan (les identifiants de règle ci-dessus sont ceux des `#checkov:skip` du code ; relancer le scan et corriger le tableau en cas d'écart)._
+_Ce tableau reprend les `#checkov:skip` et corrections présents dans le code du module ; il est à confirmer ou corriger avec la sortie du scan suivant._
+
+Avertissement GitHub relevé au même run : `actions/checkout@v4` s'exécute sur Node.js 20, déprécié. Corrigé : passage à `actions/checkout@v5`.

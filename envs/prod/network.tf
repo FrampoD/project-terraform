@@ -1,4 +1,5 @@
 module "vpc" {
+  #checkov:skip=CKV_TF_1:Module du registre epingle par contrainte de version (~> 6.0), integrite garantie par le registre (voir SECURITE.md)
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 6.0"
 
