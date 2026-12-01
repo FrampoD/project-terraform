@@ -28,7 +28,7 @@ State : s3://novasphere-tfstate-<trigramme>/novasphere/<env>/terraform.tfstate (
 | Décision | Pourquoi | Alternative écartée |
 |---|---|---|
 | Un répertoire par environnement (`envs/dev`, `envs/prod`) | State séparé, clé de backend visible dans le code, impossible de se tromper d'environnement | Workspaces : un seul code et un état implicite, interdits par le cahier des charges |
-| Un module d'équipe dans son propre dépôt (`terraform-aws-ec2-server`), appelé par tag (`v2.0.0`) | dev et prod exécutent le même code ; une évolution passe par un nouveau tag, testé en dev avant prod | Module local (`../../modules`) : pas de version, une modification touche les deux environnements à la fois |
+| Un module d'équipe dans son propre dépôt (`terraform-aws-ec2-server`), appelé par tag (`v2.1.0`) | dev et prod exécutent le même code ; une évolution passe par un nouveau tag, testé en dev avant prod | Module local (`../../modules`) : pas de version, une modification touche les deux environnements à la fois |
 | VPC du registre public | Module maintenu et documenté, inutile de réécrire VPC, subnets, routes et IGW | VPC écrit à la main : plus de code, aucun gain |
 | Subnets publics sans NAT Gateway | La NAT est facturée à l'heure et consomme le budget du lab ; les instances restent protégées par leur SG | Subnets privés + NAT : plus propre en production, trop cher dans le lab |
 | ALB + ASG (min 2, health check ELB) | Haute disponibilité sur deux zones ; une instance défaillante est remplacée automatiquement | Instances seules (`fin-S7` prod) : pas de répartition, pas d'auto-réparation |
