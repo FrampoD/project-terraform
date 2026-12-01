@@ -66,6 +66,12 @@ Ainsi, une instance de dev qui tente de lire `/novasphere/prod/...` reçoit `Acc
 
 Mesures complémentaires : `permissions:` minimales dans les workflows, jamais de `pull_request_target`, travail par branches (pas de forks), seuls les membres et l'intervenant sont collaborateurs.
 
+Protections GitHub (actives depuis le passage du dépôt en public, le 1er décembre 2026) :
+
+- `main` protégée : pull request obligatoire avec approbation.
+- Environnement `prod` : relecteurs obligatoires et *Prevent self-review*. Le job `apply-prod` attend l'approbation d'un membre qui n'a pas déclenché le déploiement. Seules les branches protégées peuvent déployer.
+- Ces règles n'étaient pas disponibles tant que le dépôt était privé : sur l'offre gratuite de GitHub, les relecteurs obligatoires d'un environnement sont réservés aux dépôts publics (documentation GitHub, « Deployments and environments »).
+
 ## 5. Résultats du scan
 
 Commande : `checkov -d . --download-external-modules true` en local, ou le job `checkov` du workflow `terraform-pr.yml`, lancé à chaque pull request (`soft_fail` : les résultats sont lus dans le run, sans bloquer la PR).
@@ -112,3 +118,16 @@ Avertissements GitHub du même run : `actions/github-script@v7` (passé en `v8`)
 ### Troisième scan (PR #1, 1er décembre 2026)
 
 Mêmes cinq règles en échec, traitées ci-dessus : `CKV2_AWS_12` (faux positif confirmé), `CKV_AWS_130`, `CKV2_AWS_20`, `CKV_AWS_378` et `CKV_AWS_260` (choix de conception documentés). Seul l'avertissement Node.js 20 de `setup-terraform@v3` subsiste.
+
+Le déplacement du `#checkov:skip` de `CKV2_AWS_20` vers l'ALB n'a pas été fait dans les versions `v2.1.0` et `v2.1.1` du module : l'exception reste documentée ici.
+
+## 6. Incidents d'exploitation (1er décembre 2026)
+
+Tous liés aux contraintes du Learner Lab. Chacun a été diagnostiqué à partir du message d'erreur exact.
+
+| Symptôme | Cause | Correction | Prévention |
+|---|---|---|---|
+| Jobs CI en échec : `ExpiredToken` | Session du lab expirée (4 h) | Start Lab, mise à jour des trois secrets AWS du dépôt, relance du run | `scripts/ci-secrets.sh` à chaque Start Lab |
+| Page « Secret charge : non » | À la fin d'une session, le lab arrête les instances et l'ASG les remplace aussitôt. Les remplaçantes démarrent lab coupé : `ssm:GetParameter` refusé par une SCP (`explicit deny in a service control policy`, lu avec `aws ec2 get-console-output`). Le script de démarrage ne s'exécute qu'une fois | Remplacement des instances une par une, lab actif (`terminate-instance-in-auto-scaling-group` sans réduire la capacité) | Détruire l'infra en fin de session ; vérifier les pages après chaque Start Lab |
+| `AccessDenied` sur `StartInstanceRefresh` | Action interdite par une SCP du lab, appelée par le bloc `instance_refresh` du module `v2.0.0` | Module `v2.1.0` : ASG recréé à chaque version du Launch Template (voir ARCHITECTURE.md) | — |
+| `apply-prod` en échec : `Error releasing the state lock`, `errored.tfstate` | Session expirée **pendant** l'apply : écriture finale du state et libération du verrou refusées. Le state intermédiaire, déjà enregistré par Terraform, contenait le nouvel ASG et l'ancien en objet *deposed* | Vérification qu'aucun run ne tournait, `terraform force-unlock <ID>`, puis relance de `apply-prod` par la CI. Le plan vérifié avant la relance ne contenait que la suppression de l'ASG *deposed* | Au moins 30 minutes de session restantes avant un merge |
