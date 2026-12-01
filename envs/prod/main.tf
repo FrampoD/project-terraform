@@ -13,9 +13,10 @@ data "aws_ami" "debian" {
   }
 }
 
-# La pile web commune a dev et prod.
+# La pile web commune a dev et prod, epinglee sur un tag : les deux environnements
+# appellent exactement le meme code.
 module "web" {
-  source = "../../modules/web-stack"
+  source = "git::https://github.com/FrampoD/terraform-aws-ec2-server.git?ref=v2.0.0"
 
   environment           = var.environment
   aws_region            = var.aws_region

@@ -4,7 +4,7 @@ name: Terraform PR
 # Jamais de pull_request_target : un workflow lance depuis un fork ne doit pas recevoir les secrets.
 on:
   pull_request:
-    paths: ["envs/**", "modules/**", ".github/workflows/**"]
+    paths: ["envs/**", ".github/workflows/**"]
 
 permissions:
   contents: read

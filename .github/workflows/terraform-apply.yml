@@ -6,7 +6,7 @@ name: Terraform Apply
 on:
   push:
     branches: [main]
-    paths: ["envs/**", "modules/**"]
+    paths: ["envs/**"]
   workflow_dispatch:
 
 permissions:
