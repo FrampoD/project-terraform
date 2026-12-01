@@ -12,7 +12,7 @@ _Recopier ici la fiche telle que validée par l'intervenant._
 
 **Learner Lab de l'équipe (référent AWS)** : ______ **Suppléant** : ______
 
-**Dépôts publics** : projet `FrampoD/project-terraform`, module `FrampoD/terraform-aws-ec2-server` (tag `v2.0.0`). Collaborateurs : les membres et l'intervenant, personne d'autre.
+**Dépôts publics** : projet `FrampoD/project-terraform`, module `FrampoD/terraform-aws-ec2-server` (tag `v2.1.0`). Collaborateurs : les membres et l'intervenant, personne d'autre.
 
 ## Contexte
 
