@@ -49,3 +49,9 @@ variable "db_password_version" {
   type        = number
   default     = 1
 }
+
+variable "variable_tag" {
+  description = "Définir le lien du tag"
+  type        = string
+  default     = "git::https://github.com/FrampoD/terraform-aws-ec2-server.git?ref=v2.1.0"
+}
