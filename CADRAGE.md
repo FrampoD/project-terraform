@@ -1,14 +1,13 @@
 # Fiche de cadrage (séance 8)
 
-**Équipe** : [à compléter] **Classe** : [à compléter]
+**Équipe** : Groupe 9 **Classe** : 5SRC1
 
 | Membre | Rôle (référent Git, référent AWS, autre) | Compte GitHub |
 |---|---|---|
-| [à compléter] | Référent Git : propriétaire des dépôts, réglages GitHub (protection de `main`, environnement `prod`) | `FrampoD` |
-| [à compléter] | Référent AWS : Learner Lab de l'équipe (bucket de state, infrastructure, identifiants de la CI) | `dmarta` |
-| Tristan | Autre : module de l'équipe, workflows CI, sécurité et documentation | `Oobvious` |
+| Delcio Junio MARTA LIMA | Référent Git (propriétaire des dépôts, réglages GitHub) et référent AWS (Learner Lab de l'équipe : bucket de state, infrastructure, identifiants de la CI) | `FrampoD` (commits locaux sous le nom `dmarta`) |
+| Tristan BOÏ | Autre : module de l'équipe, workflows CI, sécurité et documentation | `Oobvious` (commits sous le nom `Tristan`) |
 
-**Learner Lab de l'équipe (référent AWS)** : celui de `dmarta` (trigramme `dma`, bucket `novasphere-tfstate-dma`) **Suppléant** : [à compléter]
+**Learner Lab de l'équipe (référent AWS)** : celui de Delcio Junio MARTA LIMA (trigramme `dma`, bucket `novasphere-tfstate-dma`) **Suppléant** :
 
 **Dépôts publics** : projet `FrampoD/project-terraform`, module `FrampoD/terraform-aws-ec2-server` (tag `v2.1.1`). Collaborateurs : les membres et l'intervenant, personne d'autre.
 
@@ -30,4 +29,4 @@ Ce qu'elle exige en plus du socle (ressources, coût horaire, temps estimé) : s
 
 ## Validation
 
-Validée par l'intervenant le [à compléter] : [ ] telle quelle [ ] réduite à : [à compléter]
+Validée par l'intervenant le : [ ] telle quelle [ ] réduite à :
