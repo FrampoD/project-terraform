@@ -81,20 +81,30 @@ Constat associé : ce premier scan **n'analysait pas le code du module**. Depuis
 | Source de module par hash de commit (CKV_TF_1) | Appel du module de l'équipe | Documenté (`#checkov:skip`) : le cahier des charges impose un appel par tag `ref=vX.Y.Z`. Risque : un tag Git peut être déplacé. Maîtrise : dépôt du module contrôlé par l'équipe, règle « un tag publié n'est jamais modifié » (CONTRIBUTING.md). |
 | Source de module par hash de commit (CKV_TF_1) | Module VPC du registre | Documenté (`#checkov:skip`) : un module du registre est référencé par version, pas par hash ; contrainte `~> 6.0`. |
 
-### Contrôles attendus sur le module (à confirmer par le scan avec `download_external_modules`)
+Avertissement GitHub relevé au même run : `actions/checkout@v4` s'exécute sur Node.js 20, déprécié. Corrigé : passage à `actions/checkout@v5`.
+
+### Deuxième scan, module compris (PR #1, 1er décembre 2026)
+
+Avec `download_external_modules`, checkov analyse aussi le module de l'équipe (tag `v2.0.0`) et le module VPC. Cinq règles restent en échec :
+
+| Règle | Ressource | Traitement |
+|---|---|---|
+| SG par défaut du VPC fermé (CKV2_AWS_12) | `module.vpc` | Corrigé dans le code : `manage_default_security_group = true` avec des listes de règles vides rendues explicites dans `network.tf` (le SG par défaut ne laisse passer aucun trafic). À confirmer au scan suivant : si l'alerte persiste, c'est que checkov ne résout pas ces valeurs à travers le module (faux positif). |
+| Pas d'IP publique par défaut sur les subnets (CKV_AWS_130) | `module.vpc` | Documenté, choix de conception : sans NAT Gateway (facturée à l'heure dans le lab), les instances ont besoin d'une IP publique pour joindre apt et l'API SSM. Compensation : le SG web n'accepte que le trafic venant du SG de l'ALB, aucun port SSH. |
+| Redirection HTTP vers HTTPS (CKV2_AWS_20) | ALB (module) | Documenté : ni domaine ni certificat dans le lab ; correspond à l'extension HTTPS. Le `#checkov:skip` du module est posé sur le listener alors que cette règle porte sur l'ALB : à déplacer dans une prochaine version du module (`v2.0.1`). |
+| Load balancer en HTTP (CKV_AWS_378) | Target group / listener (module) | Documenté : même cause, HTTP seulement faute de certificat. |
+| Entrée 0.0.0.0/0 sur le port 80 (CKV_AWS_260) | SG de l'ALB (module) | Documenté, choix de conception : l'ALB est le point d'entrée public ; seul le port 80 est ouvert, et les instances ne sont pas exposées. |
+
+Règles traitées dans le code du module et **non signalées en échec** au deuxième scan (corrigées ou exception justifiée par `#checkov:skip`) :
 
 | Règle | Ressource | Traitement |
 |---|---|---|
 | IMDSv2 (CKV_AWS_79) | Launch Template | Corrigé : `http_tokens = "required"` |
 | En-têtes HTTP invalides (CKV_AWS_131) | ALB | Corrigé : `drop_invalid_header_fields = true` |
-| Description des règles de SG (CKV_AWS_23) | SG | Corrigé : chaque règle a une description |
-| Logs d'accès ALB (CKV_AWS_91) | ALB | Documenté : pas de bucket de logs dans le périmètre |
-| Protection contre la suppression (CKV_AWS_150) | ALB | Documenté : l'infra est détruite à chaque fin de session |
-| HTTPS (CKV_AWS_2, CKV_AWS_103, CKV2_AWS_20) | Listener | Documenté : ni domaine ni certificat dans le lab (extension HTTPS possible) |
-| WAF (CKV2_AWS_28) | ALB | Documenté : hors périmètre |
-| Ingress 0.0.0.0/0 (CKV_AWS_260) | SG alb | Documenté : ALB public par conception, port 80 seulement |
-| Clé KMS client (CKV_AWS_337) | Paramètre SSM | Documenté : clé gérée AWS ; clé client non prévue dans le lab |
+| Logs d'accès ALB (CKV_AWS_91) | ALB | `#checkov:skip` : pas de bucket de logs dans le périmètre |
+| Protection contre la suppression (CKV_AWS_150) | ALB | `#checkov:skip` : l'infra est détruite à chaque fin de session |
+| HTTPS sur le listener (CKV_AWS_2, CKV_AWS_103) | Listener | `#checkov:skip` : ni domaine ni certificat dans le lab |
+| WAF (CKV2_AWS_28) | ALB | `#checkov:skip` : hors périmètre |
+| Clé KMS client (CKV_AWS_337) | Paramètre SSM | `#checkov:skip` : clé gérée AWS ; clé client non prévue dans le lab |
 
-_Ce tableau reprend les `#checkov:skip` et corrections présents dans le code du module ; il est à confirmer ou corriger avec la sortie du scan suivant._
-
-Avertissement GitHub relevé au même run : `actions/checkout@v4` s'exécute sur Node.js 20, déprécié. Corrigé : passage à `actions/checkout@v5`.
+Avertissements GitHub du même run : `actions/github-script@v7` (passé en `v8`) et `hashicorp/setup-terraform@v3` s'exécutent sur Node.js 20, déprécié. `setup-terraform` est conservé en `v3` : simple avertissement, sans effet sur le résultat.

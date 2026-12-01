@@ -13,4 +13,9 @@ module "vpc" {
   # mais leur Security Group n'accepte que le trafic venant de l'ALB.
   enable_nat_gateway      = false
   map_public_ip_on_launch = true
+
+  # SG par defaut du VPC gere par Terraform, sans aucune regle : tout trafic bloque.
+  manage_default_security_group  = true
+  default_security_group_ingress = []
+  default_security_group_egress  = []
 }
