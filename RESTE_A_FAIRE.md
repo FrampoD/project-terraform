@@ -1,12 +1,16 @@
 # Reste à faire (séance 9)
 
-_Recopier ici la fiche signée en fin de séance 9, avec les items nominatifs._
+_La fiche signée en fin de séance 9 n'a pas été recopiée. Ce tableau donne l'état au 1er décembre 2026, avec les responsables confirmés par l'équipe (Delcio Junio MARTA LIMA et Tristan BOÏ)._
 
 | Item | Responsable | État |
 |---|---|---|
 | Publier le module dans `terraform-aws-ec2-server` et poser le tag `v2.0.0` | Tristan | Fait |
-| Configurer secrets, variable `OWNER`, environnements et protection de `main` | | |
-| Premier plan en PR, merge, apply dev puis prod par la CI | | |
-| Lancer checkov, mettre à jour SECURITE.md | | |
-| Répéter la démonstration (PR, plan, merge, CI, ALB, secret) | | |
-| Poser le tag `rendu-final` avant la date de gel | | |
+| Configurer les secrets AWS du dépôt (identifiants du lab de Delcio) et `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD` | Tristan | Fait |
+| Configurer la variable `OWNER`, les environnements, la protection de `main` et les relecteurs de `prod` | Delcio | Fait (dépôt passé en public pour activer les relecteurs obligatoires) |
+| Premier plan en PR, merge, apply dev puis prod par la CI | Tristan (PR #1) | Fait |
+| Lancer checkov, mettre à jour SECURITE.md | Tristan | Fait (trois scans, section 5) |
+| Module `v2.1.0` : ASG recréé à chaque version du Launch Template (instance refresh refusé par le lab) | Tristan | Fait |
+| Module `v2.1.1`, montée de version dans dev et prod (PR #6 et #7) | Tristan, Delcio (relecture et merge) | Fait |
+| Réparer prod après l'apply interrompu (verrou, ASG *deposed*), documenter les incidents | Tristan | Fait (SECURITE.md, section 6) |
+| Répéter la démonstration (PR, plan, merge, CI, ALB, secret) | Équipe | À faire |
+| Poser le tag `rendu-final` avant la date de gel | Tristan | À faire |

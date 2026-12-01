@@ -2,7 +2,7 @@
 
 Site web NovaSphere déployé sur AWS en deux environnements (`dev`, `prod`) par Terraform et GitHub Actions. Chaque environnement contient un VPC sur deux zones, un ALB et un Auto Scaling Group d'au moins 2 instances Debian (nginx). Le secret applicatif est stocké dans Parameter Store.
 
-- Module de l'équipe (pile web) : [`FrampoD/terraform-aws-ec2-server`](https://github.com/FrampoD/terraform-aws-ec2-server), appelé au tag `v2.1.0`
+- Module de l'équipe (pile web) : [`FrampoD/terraform-aws-ec2-server`](https://github.com/FrampoD/terraform-aws-ec2-server), appelé au tag `v2.1.1`
 - Architecture : [ARCHITECTURE.md](ARCHITECTURE.md) · Sécurité : [SECURITE.md](SECURITE.md) · Règles d'équipe : [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## 1. Prérequis
@@ -55,6 +55,8 @@ Dans **Settings** :
 4. La CI applique **dev** à partir du fichier de plan, puis attend l'**approbation** pour **prod**.
 5. L'URL de chaque environnement apparaît dans le résumé du run (*Summary*).
 
+Avant de merger, vérifier qu'il reste au moins 30 minutes de session dans le lab. Si la session expire pendant un apply, le state n'est pas entièrement enregistré et un verrou reste en place (voir SECURITE.md, section 6).
+
 ## 5. Déployer en local (diagnostic, poste du référent)
 
 ```bash
@@ -99,7 +101,7 @@ envs/dev, envs/prod     mêmes fichiers ; seule la clé du backend diffère, le 
   backend.tf            state S3 chiffré, use_lockfile = true, clé par environnement
   variables.tf          owner, environment (validé), instance_type, db_password (ephemeral, sans défaut)
   network.tf            module VPC du registre : 2 zones, subnets publics, sans NAT Gateway
-  main.tf               AMI Debian 12 + appel du module de l'équipe (ref=v2.1.0)
+  main.tf               AMI Debian 12 + appel du module de l'équipe (ref=v2.1.1)
   secrets.tf            aws_ssm_parameter SecureString en value_wo
   outputs.tf            alb_dns_name, vpc_id, asg_name
   ci_oidc_compte_classique.tf.exemple   OIDC documentaire (non appliqué dans le lab)
